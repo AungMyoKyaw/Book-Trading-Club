@@ -1,61 +1,101 @@
+/**
+ * User Controller
+ * Handles user profile operations
+ */
+
 const User = require('../model/user');
 
-function userInfo(req,res){
-  let userId = req.user._id;
-  User.findById(userId)
-      .select('username city state')
-      .then(user=>{
-        if(user){
-          res.status(200).json(user);
-        } else {
-          res.sendStatus(404);
-        }
-      })
-      .catch(err=>{
-        res.status(500).json({"err":err.message});
-      })
-}
-
-function updateInfo(req,res){
-  let userId = req.user._id;
-  let update = {}
-  Object.keys(req.body).forEach(key=>{
-    req.body[key]!=='' ? update[key]=req.body[key] : '';
-  })
-  User.findOneAndUpdate({_id:userId},update,{new:true})
-      .then(user=>{
-        res.json(user);
-      })
-      .catch(err=>{
-        res.status(500).json({"err":err.message});
-      });
-}
-
-function changePassword(req,res){
-  let oldPassword = req.body.oldPassword;
-  let newPassword = req.body.newPassword;
-  let userId = req.user._id;
+// Get current user info
+function userInfo(req, res) {
+  const userId = req.user._id;
 
   User.findById(userId)
-    .then(user=>{
-      if(user.validPassword(oldPassword)){
-        return user;
+    .select('username city state')
+    .then(user => {
+      if (user) {
+        res.status(200).json(user);
       } else {
-        throw {status:401,message:'Wrong Password'}
+        res.status(404).json({ error: 'User not found' });
       }
     })
-    .then(userValid=>{
-      userValid.password = userValid.generateHash(newPassword);
-      return userValid.save();
+    .catch(err => {
+      console.error('Get user info error:', err.message);
+      res.status(500).json({ error: 'Failed to get user info' });
+    });
+}
+
+// Update user info
+function updateInfo(req, res) {
+  const userId = req.user._id;
+  const update = {};
+
+  // Only include non-empty fields
+  const allowedFields = ['username', 'city', 'state'];
+  Object.keys(req.body).forEach(key => {
+    if (allowedFields.includes(key) && req.body[key] !== '') {
+      update[key] = req.body[key];
+    }
+  });
+
+  if (Object.keys(update).length === 0) {
+    return res.status(400).json({ error: 'No valid fields to update' });
+  }
+
+  User.findOneAndUpdate(
+    { _id: userId },
+    update,
+    { new: true, runValidators: true }
+  )
+    .select('username city state')
+    .then(user => {
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      res.json(user);
     })
-    .then(userNew=>{
-      res.json(userNew);
+    .catch(err => {
+      console.error('Update user info error:', err.message);
+      res.status(500).json({ error: 'Failed to update user info' });
+    });
+}
+
+// Change user password
+function changePassword(req, res) {
+  const oldPassword = req.body.oldPassword;
+  const newPassword = req.body.newPassword;
+  const userId = req.user._id;
+
+  // Validate input
+  if (!oldPassword || !newPassword) {
+    return res.status(400).json({ error: 'Old and new passwords are required' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters' });
+  }
+
+  User.findById(userId)
+    .then(user => {
+      if (!user) {
+        throw { status: 404, message: 'User not found' };
+      }
+
+      if (!user.validPassword(oldPassword)) {
+        throw { status: 401, message: 'Current password is incorrect' };
+      }
+
+      user.password = user.generateHash(newPassword);
+      return user.save();
     })
-    .catch(err=>{
-      if(err.status){
-        res.status(err.status).json({err:err.message});
+    .then(userNew => {
+      res.json({ message: 'Password updated successfully' });
+    })
+    .catch(err => {
+      if (err.status) {
+        res.status(err.status).json({ error: err.message });
       } else {
-        res.status(500).json({err:err.message});
+        console.error('Change password error:', err.message);
+        res.status(500).json({ error: 'Failed to change password' });
       }
     });
 }
@@ -64,4 +104,4 @@ module.exports = {
   userInfo,
   updateInfo,
   changePassword
-}
+};

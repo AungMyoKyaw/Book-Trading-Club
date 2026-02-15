@@ -1,23 +1,36 @@
-const mongoose = require('mongoose');
-const schema = mongoose.Schema;
+/**
+ * UserBook Model
+ * Links users to their book collections
+ */
 
-const userBookSchema = new schema({
-  userId:{
-    type:schema.Types.ObjectId,
-    ref:'User'
+const mongoose = require('mongoose');
+const Schema = mongoose.Schema;
+
+const userBookSchema = new Schema({
+  userId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    required: [true, 'User ID is required']
   },
-  bookId:{
-    type:schema.Types.ObjectId,
-    ref:'Book'
+  bookId: {
+    type: Schema.Types.ObjectId,
+    ref: 'Book',
+    required: [true, 'Book ID is required']
   },
-  isOwner:{
-    type:Boolean,
-    default:true
+  isOwner: {
+    type: Boolean,
+    default: true
   },
-  count:{
-    type:Number,
-    default:1
+  count: {
+    type: Number,
+    default: 1,
+    min: [1, 'Count must be at least 1']
   }
+}, {
+  timestamps: true
 });
 
-module.exports = mongoose.model('userBook',userBookSchema);
+// Compound index for faster queries
+userBookSchema.index({ userId: 1, bookId: 1 }, { unique: true });
+
+module.exports = mongoose.model('UserBook', userBookSchema);

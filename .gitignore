@@ -3,6 +3,7 @@
 # compiled output
 /dist
 /tmp
+/out-tsc
 
 # dependencies
 /node_modules
@@ -14,6 +15,9 @@
 .c9/
 *.launch
 .settings/
+*.swp
+*.swo
+*~
 
 # IDE - VSCode
 .vscode/*
@@ -28,6 +32,9 @@
 /coverage/*
 /libpeerconnection.log
 npm-debug.log
+npm-debug.log.*
+yarn-debug.log*
+yarn-error.log*
 testem.log
 /typings
 
@@ -35,6 +42,30 @@ testem.log
 /e2e/*.js
 /e2e/*.map
 
-#System Files
+# System Files
 .DS_Store
 Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+
+# Logs
+logs/
+*.log
+
+# Testing
+.nyc_output/
+coverage/
+
+# Build artifacts
+*.tsbuildinfo
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
