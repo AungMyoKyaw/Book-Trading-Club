@@ -1,26 +1,36 @@
-const mongoose = require('mongoose');
-const schema = mongoose.Schema;
+/**
+ * Trade Request Model
+ * Handles book trade requests between users
+ */
 
-const requestSchema = new schema({
-  requesterID:{
-    type:schema.Types.ObjectId,
-    ref:'User',
-    required:true
+const mongoose = require('mongoose');
+const Schema = mongoose.Schema;
+
+const requestSchema = new Schema({
+  requesterID: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    required: [true, 'Requester ID is required']
   },
-  ownerID:{
-    type:schema.Types.ObjectId,
-    ref:'User',
-    required:true
+  ownerID: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    required: [true, 'Owner ID is required']
   },
-  bookID:{
-    type:schema.Types.ObjectId,
-    ref:'Book',
-    required:true
+  bookID: {
+    type: Schema.Types.ObjectId,
+    ref: 'Book',
+    required: [true, 'Book ID is required']
   },
-  approved:{
-    type:Boolean,
-    default:false
+  approved: {
+    type: Boolean,
+    default: false
   }
+}, {
+  timestamps: true
 });
 
-module.exports = mongoose.model('request',requestSchema);
+// Compound index to prevent duplicate pending requests
+requestSchema.index({ requesterID: 1, ownerID: 1, bookID: 1, approved: 1 });
+
+module.exports = mongoose.model('Request', requestSchema);
